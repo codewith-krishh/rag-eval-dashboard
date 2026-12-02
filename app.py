@@ -76,26 +76,28 @@ def num(x, digits=2):
 # ---------------------------------------------------------------- chart helper
 
 def metric_chart(labels, values, kinds, title):
-    """Bar chart with the value printed on every bar, so a real 0.00 can't be mistaken
-    for a missing bar. Groups with no data show 'n/a'."""
+    """Horizontal bars: every group keeps its own label (vertical axes silently drop
+    overlapping labels). Value printed at the end of each bar, so a real 0.00 can't be
+    mistaken for a missing bar. Groups with no data show 'n/a'."""
     d = pd.DataFrame({"group": labels, "value": values, "kind": kinds})
-    d["y"] = d["value"].fillna(0.0)
+    d["x"] = d["value"].fillna(0.0)
     d["text"] = d["value"].map(lambda v: "n/a" if pd.isna(v) else f"{v:.2f}")
 
-    x = alt.X("group:N", sort=None, title=None, axis=alt.Axis(labelAngle=-30, labelLimit=170))
-    y = alt.Y("y:Q", scale=alt.Scale(domain=[0, 1.12]), title=None,
-              axis=alt.Axis(values=[0, 0.25, 0.5, 0.75, 1.0]))
+    y = alt.Y("group:N", sort=None, title=None,
+              axis=alt.Axis(labelLimit=280, labelOverlap=False))
+    x = alt.X("x:Q", scale=alt.Scale(domain=[0, 1.15]), title=None,
+              axis=alt.Axis(values=[0, 0.25, 0.5, 0.75, 1.0], format=".2f"))
     color = alt.Color(
         "kind:N", legend=None,
         scale=alt.Scale(domain=["clean", "failure type"], range=["#7a8794", "#d9534f"]),
     )
     bars = alt.Chart(d).mark_bar().encode(
-        x=x, y=y, color=color, tooltip=["group", alt.Tooltip("text", title="mean")]
+        y=y, x=x, color=color, tooltip=["group", alt.Tooltip("text", title="mean")]
     )
-    labels_layer = alt.Chart(d).mark_text(baseline="bottom", dy=-3, fontSize=12).encode(
-        x=x, y=y, text="text:N"
-    )
-    return (bars + labels_layer).properties(height=250, title=title)
+    labels_layer = alt.Chart(d).mark_text(
+        align="left", dx=4, fontSize=12, color="#9aa5b1"
+    ).encode(y=y, x=x, text="text:N")
+    return (bars + labels_layer).properties(height=alt.Step(30), title=title)
 
 
 # ------------------------------------------------------------ cross-check tab
